@@ -187,7 +187,12 @@ export default function Home() {
     const existing = certificates.find((c) => key(c.name, c.certificate) === key(name, certificate));
     if (existing) {
       setIssued(existing);
-      toast.info(`Existing certificate ${existing.id} loaded for this person and title`);
+      if (!isPaid(payments, existing.id)) {
+        setPayOpen(true);
+        toast.info(`Complete payment to unlock certificate ${existing.id}`);
+      } else {
+        toast.info(`Existing paid certificate ${existing.id} loaded`);
+      }
       return;
     }
 
@@ -212,7 +217,8 @@ export default function Home() {
         await saveCertificateCounter(nextCounter);
         setIssued(record);
         setGenerating(false);
-        toast.success(`Certificate ${id} generated — pay to unlock the download`);
+        setPayOpen(true);
+        toast.success(`Certificate ${id} generated — complete payment to unlock it`);
       } catch (err) {
         console.error("Failed to generate certificate:", err);
         toast.error("Failed to save certificate to server");
@@ -320,20 +326,20 @@ export default function Home() {
       />
 
       <section className="gov-band border-b border-border">
-        <div className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
+        <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-primary uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
               <FiShield className="h-3.5 w-3.5" /> Government verified issuance
             </span>
-            <h2 className="mt-3 text-2xl leading-tight font-bold tracking-tight sm:text-3xl lg:text-4xl">
+            <h2 className="mt-4 max-w-2xl text-2xl leading-tight font-bold tracking-tight sm:text-3xl lg:text-[2.5rem]">
               Generate your official worker certificate
             </h2>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
               Fill in your details, pay securely with M-Pesa, and download a print-ready A4
               landscape certificate with a unique number and QR verification code.
             </p>
           </div>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border shadow-sm sm:grid-cols-4 lg:grid-cols-2">
             {[
               { label: "Certificates issued", value: certificates.length.toString() },
               { label: "Verified by QR", value: "100%" },
@@ -342,21 +348,21 @@ export default function Home() {
             ].map((s) => (
               <div
                 key={s.label}
-                className="gov-card rounded-xl border border-border bg-card px-4 py-3"
+                className="bg-card px-4 py-4"
               >
                 <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">
                   {s.label}
                 </dt>
-                <dd className="mt-0.5 truncate text-lg font-bold sm:text-xl">{s.value}</dd>
+                <dd className="mt-1 truncate text-lg font-bold sm:text-xl">{s.value}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-          <div className="order-2 space-y-6 lg:order-1">
+          <div className="order-2 space-y-5 lg:order-1">
             <CertificateForm
               name={name}
               certificate={certificate}
@@ -391,8 +397,18 @@ export default function Home() {
               </div>
             ) : null}
 
-            <section className="gov-card rounded-2xl border border-border bg-card p-4 sm:p-6">
-              <h2 className="text-base font-semibold sm:text-lg">Recent Certificates</h2>
+            <section className="gov-card rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold sm:text-lg">Recent Certificates</h2>
+                  <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                    Find and reopen a previously issued certificate.
+                  </p>
+                </div>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <FiEye className="h-4 w-4" />
+                </span>
+              </div>
               <div className="relative mt-3">
                 <FiSearch className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -406,39 +422,53 @@ export default function Home() {
                 {filtered.length === 0 ? (
                   <li className="text-sm text-muted-foreground">No certificates yet.</li>
                 ) : (
-                  filtered.map((c) => (
-                    <li
-                      key={c.id}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border p-3 transition-colors hover:bg-accent"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{c.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {c.id} · {c.certificate} ·{" "}
-                          {isPaid(payments, c.id) ? "Paid" : `KES ${catalog.find((item) => item.title === c.certificate)?.price ?? 1000}`}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Load certificate ${c.id}`}
-                        onClick={() => {
-                          setIssued(c);
-                          setName(c.name);
-                          setCertificate(c.certificate);
-                          toast.success("Certificate loaded into preview");
-                        }}
+                  filtered.map((c) => {
+                    const certificatePaid = isPaid(payments, c.id);
+                    return (
+                      <li
+                        key={c.id}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-accent"
                       >
-                        <FiEye className="h-4 w-4" />
-                      </Button>
-                    </li>
-                  ))
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{c.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {c.id} · {c.certificate} ·{" "}
+                            {certificatePaid
+                              ? "Paid"
+                              : `KES ${catalog.find((item) => item.title === c.certificate)?.price ?? 1000}`}
+                          </p>
+                        </div>
+                        <Button
+                          variant={certificatePaid ? "secondary" : "ghost"}
+                          size={certificatePaid ? "sm" : "icon"}
+                          aria-label={
+                            certificatePaid
+                              ? `Open paid certificate ${c.id}`
+                              : `Load certificate ${c.id}`
+                          }
+                          onClick={() => {
+                            setIssued(c);
+                            setName(c.name);
+                            setCertificate(c.certificate);
+                            toast.success(
+                              certificatePaid
+                                ? "Paid certificate opened"
+                                : "Certificate loaded into preview",
+                            );
+                          }}
+                        >
+                          <FiEye className="h-4 w-4" />
+                          {certificatePaid ? <span className="ml-2">Open</span> : null}
+                        </Button>
+                      </li>
+                    );
+                  })
                 )}
               </ul>
             </section>
           </div>
 
-          <section className="gov-card order-1 min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-6 lg:order-2">
+          <section className="gov-card order-1 min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6 lg:order-2">
             <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap sm:justify-between">
               <h2 className="truncate text-base font-semibold sm:text-lg">
                 Live Certificate Preview
@@ -449,48 +479,40 @@ export default function Home() {
                 </span>
               ) : null}
             </div>
-            <div className="relative overflow-hidden rounded-xl border border-border">
-              {/*
-                The preview follows a four-state visual rule:
-                - No data entered: invisible but still occupies layout (opacity 0)
-                - Data entered but not issued: visible (teaser - no blur)
-                - Issued but unpaid: fully blurred (blur-3xl) with lock overlay
-                - Issued and paid: fully visible and sharp
-              */}
+            <div className="relative overflow-hidden rounded-xl border border-border bg-muted/30">
+              {/* The full certificate is only visible after payment. */}
               <div
                 className={(() => {
-                  const hasInput = Boolean(name.trim() || certificate);
-                  const isLocked = Boolean(issued && !paid);
                   let classes = "transition-[filter,opacity] duration-300";
-                  if (isLocked) {
-                    // Issued but unpaid: blur it heavily
+                  if (!paid) {
                     classes += " pointer-events-none select-none blur-3xl";
-                  } else if (!hasInput) {
-                    // No data entered: hide it
-                    classes += " opacity-0";
                   }
-                  // Otherwise (data entered but not issued, OR issued and paid): show normally
                   return classes;
                 })()}
-                aria-hidden={Boolean(issued && !paid) || (!name.trim() && !certificate) ? true : undefined}
+                aria-hidden={!paid ? true : undefined}
               >
                 <CertificatePreview ref={sheetRef} data={preview} settings={settings} />
               </div>
 
-              {issued && !paid ? (
+              {!paid ? (
                 <div className="animate-in fade-in absolute inset-0 grid place-items-center bg-card/60 p-4 text-center backdrop-blur-sm sm:p-6">
                   <div className="max-w-xs space-y-3 rounded-2xl border border-border bg-card p-6 shadow-lg">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground">
                       <FiLock className="h-5 w-5" />
                     </span>
-                    <p className="font-semibold">Certificate locked</p>
-                    <p className="text-sm text-muted-foreground">
-                      Pay KES {catalog.find((item) => item.title === issued.certificate)?.price.toLocaleString() ?? "1000"} via M-Pesa to reveal{" "}
-                      {issued.id}. It downloads automatically once payment succeeds.
+                    <p className="font-semibold">
+                      {issued ? "Certificate locked" : "Full certificate locked"}
                     </p>
-                    <Button className="w-full sm:w-auto" onClick={() => setPayOpen(true)}>
-                      Pay with M-Pesa
-                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                      {issued
+                        ? `Pay KES ${catalog.find((item) => item.title === issued.certificate)?.price.toLocaleString() ?? "1000"} via M-Pesa to reveal ${issued.id}.`
+                        : "Complete your details, choose Generate & Pay, then use M-Pesa to unlock your full certificate."}
+                    </p>
+                    {issued ? (
+                      <Button className="w-full sm:w-auto" onClick={() => setPayOpen(true)}>
+                        Pay with M-Pesa
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               ) : null}

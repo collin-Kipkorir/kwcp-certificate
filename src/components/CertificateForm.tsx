@@ -56,15 +56,15 @@ export function CertificateForm({
   onReset,
 }: Props) {
   return (
-    <section className="gov-card animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-border bg-card p-4 transition-shadow duration-300 sm:p-6">
+    <section className="gov-card animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-border bg-card p-5 transition-shadow duration-300 sm:p-6">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
           1
         </span>
         <div className="min-w-0">
           <h2 className="truncate text-base font-semibold sm:text-lg">Applicant Details</h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            The preview updates instantly as you type.
+            Add your details, then generate and pay once.
           </p>
         </div>
       </div>
@@ -77,6 +77,7 @@ export function CertificateForm({
             value={name}
             maxLength={60}
             placeholder="e.g. John Musa Okello"
+            className="h-11"
             onChange={(e) => onNameChange(e.target.value)}
           />
         </div>
@@ -84,7 +85,7 @@ export function CertificateForm({
         <div className="space-y-2">
           <Label htmlFor="certificate-type">Certificate Type</Label>
           <Select value={certificate} onValueChange={onCertificateChange}>
-            <SelectTrigger id="certificate-type">
+            <SelectTrigger id="certificate-type" className="h-11">
               <SelectValue placeholder="Select a certificate" />
             </SelectTrigger>
             <SelectContent>
@@ -102,23 +103,23 @@ export function CertificateForm({
           ) : null}
         </div>
 
-        <Button className="w-full active:scale-[0.98]" onClick={onGenerate} disabled={generating}>
+        <Button className="h-11 w-full active:scale-[0.98]" onClick={onGenerate} disabled={generating}>
           {generating ? (
             <FiLoader className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <FiAward className="mr-2 h-4 w-4" />
           )}
-          {generating ? "Generating…" : "Generate Certificate"}
+          {generating ? "Generating…" : "Generate & Pay"}
         </Button>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Button variant="outline" onClick={onDownloadPdf} disabled={!generated || !paid}>
+          <Button variant="outline" className="h-10" onClick={onDownloadPdf} disabled={!generated || !paid}>
             <FiDownload className="mr-2 h-4 w-4" /> PDF
           </Button>
-          <Button variant="outline" onClick={onDownloadPng} disabled={!generated || !paid}>
+          <Button variant="outline" className="h-10" onClick={onDownloadPng} disabled={!generated || !paid}>
             <FiImage className="mr-2 h-4 w-4" /> PNG
           </Button>
-          <Button variant="outline" onClick={onPrint} disabled={!generated || !paid}>
+          <Button variant="outline" className="h-10" onClick={onPrint} disabled={!generated || !paid}>
             <FiPrinter className="mr-2 h-4 w-4" /> Print
           </Button>
         </div>
@@ -132,7 +133,7 @@ export function CertificateForm({
               Pay KES {price.toLocaleString()} via M-Pesa STK Push to reveal and download your
               certificate.
             </p>
-            <Button className="w-full" onClick={onPay}>
+            <Button className="h-11 w-full" onClick={onPay}>
               <FiSmartphone className="mr-2 h-4 w-4" /> Pay KES {price.toLocaleString()}
             </Button>
           </div>
